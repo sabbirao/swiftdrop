@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwiftDrop</title>
+<style>
+  :root {
+    --bg: #0d0f12;
+    --surface: #151921;
+    --surface-hover: #1c222d;
+    --border: #252c38;
+    --text: #eef2f6;
+    --muted: #8b95a5;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px; user-select: none; }
+  .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+    color: var(--text); transition: border-color .15s, background .15s;
+  }
+  .pill:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .edit-tag { font-size: 11px; color: var(--accent); font-weight: 600; }
+
+  .btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn-ghost {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--accent); background: var(--surface-hover); }
+
+  .transfer-bar {
+    display: none; background: var(--surface); border: 1px solid var(--accent);
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .transfer-bar.show { display: block; }
+  .transfer-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+  .progress-track { width: 100%; height: 6px; background: #232a36; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width .12s linear; }
+
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 600; }
+
+  .peers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .peer-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px; transition: border-color .15s, background .15s;
+  }
+  .peer-card.dragover { border-color: var(--accent); background: #162235; }
+  .peer-head { display: flex; align-items: center; justify-content: space-between; }
+  .peer-name { font-size: 15px; font-weight: 600; }
+  .peer-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+    background: #1e2633; color: #93c5fd; text-transform: uppercase;
+  }
+  .peer-actions { display: flex; gap: 8px; }
+  .peer-actions .btn { flex: 1; padding: 8px 10px; font-size: 12px; }
+  .drop-hint { font-size: 11px; color: var(--muted); text-align: center; }
+
+  .empty-box {
+    background: var(--surface); border: 1px dashed var(--border); border-radius: 14px;
+    padding: 32px 20px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6;
+  }
+
+  .feed { display: flex; flex-direction: column; gap: 10px; }
+  .item-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .item-body { flex: 1; min-width: 0; }
+  .item-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .item-text { font-size: 14px; white-space: pre-wrap; word-break: break-word; user-select: text; line-height: 1.45; }
+  .item-file { font-size: 14px; font-weight: 600; word-break: break-all; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none;
+    align-items: center; justify-content: center; padding: 20px; z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 440px; background: #161b24; border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h2 { font-size: 17px; }
+  .modal input, .modal textarea {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
+  }
+  .modal input:focus, .modal textarea:focus { border-color: var(--accent); }
+  .modal textarea { min-height: 120px; resize: vertical; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff;
+    border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>SwiftDrop</h1>
+      <p id="netInfo">Scanning local Wi-Fi &amp; Ethernet...</p>
+    </div>
+    <div class="header-right">
+      <div class="pill" onclick="openNameModal()" title="Click to rename this PC">
+        <span class="dot"></span>
+        <span id="myNameLabel">...</span>
+        <span class="edit-tag">Edit</span>
+      </div>
+      <button class="btn btn-ghost" onclick="openDownloads()">Downloads</button>
+    </div>
+  </header>
+
+  <div id="transferBar" class="transfer-bar">
+    <div class="transfer-top">
+      <strong id="transferLabel">Transferring...</strong>
+      <span id="transferStats">0%</span>
+    </div>
+    <div class="progress-track"><div id="transferFill" class="progress-fill"></div></div>
+  </div>
+
+  <div class="section-title">Nearby Devices</div>
+  <div id="peersContainer"></div>
+
+  <div class="section-title">Received</div>
+  <div id="receivedContainer" class="feed"></div>
+</div>
+
+<input type="file" id="hiddenFileInput" multiple style="display:none">
+
+<div id="nameModal" class="modal-bg">
+  <div class="modal">
+    <h2>Set Device Name</h2>
+    <input id="nameInput" type="text" placeholder="e.g., Main PC" maxlength="40">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModals()">Cancel</button>
+      <button class="btn" onclick="saveName()">Save Permanently</button>
+    </div>
+  </div>
+</div>
+
+<div id="textModal" class="modal-bg">
+  <div class="modal">
+    <h2 id="textModalTitle">Send Text</h2>
+    <textarea id="textInput" placeholder="Paste links, notes, or text here..."></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModals()">Cancel</button>
+      <button class="btn" onclick="confirmSendText()">Send</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  let currentState = null;
+  let lastPeersSig = "";
+  let lastRecvSig = "";
+  let promptedNameOnce = false;
+  let activePeer = null;
+
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function formatBytes(b) {
+    if (!b || b < 0) return "0 B";
+    const u = ["B","KB","MB","GB"];
+    let i = 0, v = b;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return v.toFixed(i === 0 ? 0 : 1) + " " + u[i];
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2500);
+  }
+
+  function closeModals() {
+    document.getElementById("nameModal").classList.remove("open");
+    document.getElementById("textModal").classList.remove("open");
+  }
+
+  function openNameModal() {
+    document.getElementById("nameInput").value = currentState ? currentState.myName : "";
+    document.getElementById("nameModal").classList.add("open");
+    setTimeout(() => document.getElementById("nameInput").focus(), 40);
+  }
+
+  async function saveName() {
+    const val = document.getElementById("nameInput").value.trim();
+    if (!val) return;
+    await fetch("/api/name", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name: val})
+    });
+    closeModals();
+    showToast("Device name saved");
+    poll();
+  }
+
+  function openTextModal(peer) {
+    activePeer = peer;
+    document.getElementById("textModalTitle").textContent = "Send Text to " + peer.name;
+    document.getElementById("textInput").value = "";
+    document.getElementById("textModal").classList.add("open");
+    setTimeout(() => document.getElementById("textInput").focus(), 40);
+  }
+
+  async function confirmSendText() {
+    const text = document.getElementById("textInput").value;
+    if (!text.trim() || !activePeer) return;
+    const res = await fetch("/api/send-text", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ip: activePeer.ip, port: activePeer.port, text})
+    });
+    closeModals();
+    showToast(res.ok ? "Text sent to " + activePeer.name : "Failed to send text");
+  }
+
+  function triggerFilePicker(peer) {
+    activePeer = peer;
+    const inp = document.getElementById("hiddenFileInput");
+    inp.value = "";
+    inp.click();
+  }
+
+  document.getElementById("hiddenFileInput").addEventListener("change", async (e) => {
+    if (!activePeer || !e.target.files.length) return;
+    await sendFilesToPeer(activePeer, Array.from(e.target.files));
+  });
+
+  async function sendFilesToPeer(peer, files) {
+    for (const file of files) {
+      try {
+        const res = await fetch("/api/send-file", {
+          method: "POST",
+          headers: {
+            "X-Target-IP": peer.ip,
+            "X-Target-Port": String(peer.port),
+            "X-Target-Name": encodeURIComponent(peer.name),
+            "X-File-Name": encodeURIComponent(file.name)
+          },
+          body: file
+        });
+        if (!res.ok) throw new Error();
+      } catch {
+        showToast("Failed sending " + file.name);
+        return;
+      }
+    }
+    showToast("Sent " + files.length + (files.length === 1 ? " file" : " files") + " to " + peer.name);
+  }
+
+  async function copyText(id) {
+    const item = (currentState.received || []).find(x => x.id === id);
+    if (!item) return;
+    try {
+      await navigator.clipboard.writeText(item.text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = item.text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast("Copied to clipboard");
+  }
+
+  function openDownloads() {
+    fetch("/api/open-downloads", {method: "POST"});
+  }
+
+  function renderPeers(peers) {
+    const sig = JSON.stringify(peers);
+    if (sig === lastPeersSig) return;
+    lastPeersSig = sig;
+
+    const container = document.getElementById("peersContainer");
+    if (!peers.length) {
+      container.innerHTML = `<div class="empty-box">No nearby devices detected yet.<br>Open <strong>SwiftDrop</strong> on your phone or another PC on the same Wi-Fi / Ethernet router.</div>`;
+      return;
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "peers-grid";
+    peers.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "peer-card";
+      card.innerHTML = `
+        <div class="peer-head">
+          <div>
+            <div class="peer-name">${esc(p.name)}</div>
+            <div class="peer-meta">${esc(p.ip)}</div>
+          </div>
+          <span class="badge">${esc(p.type)}</span>
+        </div>
+        <div class="peer-actions">
+          <button class="btn" data-act="file">Send Files</button>
+          <button class="btn btn-ghost" data-act="text">Send Text</button>
+        </div>
+        <div class="drop-hint">or drag &amp; drop files onto this card</div>
+      `;
+      card.querySelector('[data-act="file"]').onclick = () => triggerFilePicker(p);
+      card.querySelector('[data-act="text"]').onclick = () => openTextModal(p);
+      card.ondragover = (e) => { e.preventDefault(); card.classList.add("dragover"); };
+      card.ondragleave = () => card.classList.remove("dragover");
+      card.ondrop = async (e) => {
+        e.preventDefault();
+        card.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files.length) {
+          await sendFilesToPeer(p, Array.from(e.dataTransfer.files));
+        }
+      };
+      grid.appendChild(card);
+    });
+    container.innerHTML = "";
+    container.appendChild(grid);
+  }
+
+  function renderReceived(items) {
+    const list = items || [];
+    const sig = list.map(x => x.id).join(",");
+    if (sig === lastRecvSig) return;
+    lastRecvSig = sig;
+
+    const container = document.getElementById("receivedContainer");
+    if (!list.length) {
+      container.innerHTML = `<div class="empty-box">Received texts and files will appear here.<br>Files are saved automatically to <strong>Downloads\\SwiftDrop</strong>.</div>`;
+      return;
+    }
+    container.innerHTML = list.map(item => {
+      if (item.type === "text") {
+        return `
+          <div class="item-card">
+            <div class="item-body">
+              <div class="item-meta">From ${esc(item.sender)} &bull; ${esc(item.timestamp)}</div>
+              <div class="item-text">${esc(item.text)}</div>
+            </div>
+            <button class="btn btn-ghost" onclick="copyText('${esc(item.id)}')">Copy</button>
+          </div>`;
+      }
+      return `
+        <div class="item-card">
+          <div class="item-body">
+            <div class="item-meta">File from ${esc(item.sender)} &bull; ${formatBytes(item.fileSize)} &bull; ${esc(item.timestamp)}</div>
+            <div class="item-file">${esc(item.fileName)}</div>
+          </div>
+          <button class="btn btn-ghost" onclick="openDownloads()">Folder</button>
+        </div>`;
+    }).join("");
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch("/api/state");
+      const data = await res.json();
+      currentState = data;
+
+      document.getElementById("myNameLabel").textContent = data.myName;
+      document.getElementById("netInfo").textContent =
+        data.localIPs && data.localIPs.length ? "LAN IP: " + data.localIPs.join(" / ") : "Local Wi-Fi & Ethernet";
+
+      if (!data.nameSet && !promptedNameOnce) {
+        promptedNameOnce = true;
+        openNameModal();
+      }
+
+      const tb = document.getElementById("transferBar");
+      if (data.transfer && data.transfer.active) {
+        tb.classList.add("show");
+        const dir = data.transfer.direction === "sending" ? "Sending to " : "Receiving from ";
+        document.getElementById("transferLabel").textContent = dir + data.transfer.peerName + ": " + data.transfer.fileName;
+        const pct = data.transfer.bytesTotal > 0
+          ? Math.min(100, Math.round((data.transfer.bytesDone * 100) / data.transfer.bytesTotal))
+          : 0;
+        document.getElementById("transferStats").textContent = pct + "% • " + data.transfer.speedMBps.toFixed(1) + " MB/s";
+        document.getElementById("transferFill").style.width = pct + "%";
+      } else {
+        tb.classList.remove("show");
+      }
+
+      renderPeers(data.peers || []);
+      renderReceived(data.received || []);
+    } catch {}
+  }
+
+  document.getElementById("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+  poll();
+  setInterval(poll, 1000);
+</script>
+</body>
+</html>
