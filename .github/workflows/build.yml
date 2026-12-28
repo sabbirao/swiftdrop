@@ -1,4 +1,4 @@
-name: Build SwiftDrop (Windows + Android 16)
+name: Build SwiftDrop (Windows + Android)
 
 on:
   push:
@@ -12,6 +12,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23'
+      - name: Generate App Icon & Windows Resource
+        working-directory: pc
+        run: |
+          go run gen_icon.go
+          go install github.com/tc-hib/go-winres@v0.3.3
+          $winres = Join-Path (go env GOPATH) "bin\go-winres.exe"
+          & $winres simply --icon icon.png --manifest gui --arch amd64
       - name: Build Windows EXE
         working-directory: pc
         run: go build -ldflags="-H=windowsgui -s -w" -o SwiftDrop-Windows.exe .
@@ -34,13 +41,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.13'
-      - name: Build Android 16 APK
+      - name: Build Android APK (Android 5 - 16)
         working-directory: android
         run: gradle assembleDebug --no-daemon
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk SwiftDrop-Android16.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk SwiftDrop-Android.apk
       - name: Upload Android APK
         uses: actions/upload-artifact@v7
         with:
-          path: SwiftDrop-Android16.apk
+          path: SwiftDrop-Android.apk
           archive: false
