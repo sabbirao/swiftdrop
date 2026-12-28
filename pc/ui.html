@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SwiftDrop</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d1117'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%233b82f6' stroke-width='4'/%3E%3Cpath d='M32 15L46 31H37V49H27V31H18L32 15Z' fill='%23eef2f6'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #0d0f12;
@@ -14,11 +15,32 @@
     --muted: #8b95a5;
     --accent: #3b82f6;
     --accent-hover: #2563eb;
+    --accent-soft: rgba(59, 130, 246, 0.14);
     --green: #10b981;
+    --danger: #ef4444;
+    --badge-bg: #1e2633;
+    --badge-text: #93c5fd;
+    --track: #232a36;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --border: #dbe2ec;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --green: #059669;
+    --danger: #dc2626;
+    --badge-bg: #e0ecff;
+    --badge-text: #1d4ed8;
+    --track: #e2e8f0;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-  body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px; user-select: none; }
-  .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 22px 24px; user-select: none; transition: background .18s, color .18s; }
+  .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 
   header {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
@@ -26,14 +48,21 @@
   }
   .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
   .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .header-right { display: flex; align-items: center; gap: 10px; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-  .pill {
-    display: inline-flex; align-items: center; gap: 8px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer;
-    color: var(--text); transition: border-color .15s, background .15s;
+  .pill, .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    cursor: pointer; transition: border-color .15s, background .15s;
   }
-  .pill:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .pill { border-radius: 999px; padding: 7px 13px; font-size: 13px; }
+  .icon-btn { border-radius: 10px; width: 36px; height: 36px; padding: 0; }
+  .pill:hover, .icon-btn:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .icon-btn svg, .pill svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .spin svg { animation: spin .65s linear; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
   .edit-tag { font-size: 11px; color: var(--accent); font-weight: 600; }
 
@@ -42,75 +71,142 @@
     padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s;
   }
   .btn:hover { background: var(--accent-hover); }
-  .btn-ghost {
-    background: var(--surface); color: var(--text); border: 1px solid var(--border);
-  }
+  .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
   .btn-ghost:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .btn-danger { background: var(--danger); color: #fff; }
 
   .transfer-bar {
     display: none; background: var(--surface); border: 1px solid var(--accent);
     border-radius: 14px; padding: 14px 16px;
   }
   .transfer-bar.show { display: block; }
-  .transfer-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
-  .progress-track { width: 100%; height: 6px; background: #232a36; border-radius: 999px; overflow: hidden; }
+  .transfer-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 8px; }
+  .progress-track { width: 100%; height: 6px; background: var(--track); border-radius: 999px; overflow: hidden; }
   .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width .12s linear; }
 
   .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 600; }
 
-  .peers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .peers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
   .peer-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 15px;
     display: flex; flex-direction: column; gap: 12px; transition: border-color .15s, background .15s;
   }
-  .peer-card.dragover { border-color: var(--accent); background: #162235; }
-  .peer-head { display: flex; align-items: center; justify-content: space-between; }
+  .peer-card.dragover { border-color: var(--accent); background: var(--accent-soft); }
+  .peer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .peer-name { font-size: 15px; font-weight: 600; }
-  .peer-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .peer-meta { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .peer-right { display: flex; align-items: center; gap: 6px; }
   .badge {
-    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
-    background: #1e2633; color: #93c5fd; text-transform: uppercase;
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+    background: var(--badge-bg); color: var(--badge-text); text-transform: uppercase;
   }
+  .trust-badge {
+    font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px;
+    background: rgba(16, 185, 129, 0.15); color: var(--green);
+  }
+  .more-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .more-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
+  .more-menu {
+    position: absolute; top: 44px; right: 12px; z-index: 30; min-width: 220px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.35); padding: 6px; display: none;
+  }
+  .more-menu.open { display: block; }
+  .menu-item {
+    width: 100%; background: transparent; border: none; color: var(--text); text-align: left;
+    padding: 9px 10px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .menu-item:hover { background: var(--surface-hover); }
+
   .peer-actions { display: flex; gap: 8px; }
   .peer-actions .btn { flex: 1; padding: 8px 10px; font-size: 12px; }
   .drop-hint { font-size: 11px; color: var(--muted); text-align: center; }
 
+  /* Radar Empty State */
+  .radar-box {
+    background: var(--surface); border: 1px dashed var(--border); border-radius: 16px;
+    padding: 36px 20px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center;
+  }
+  .radar {
+    position: relative; width: 96px; height: 96px; border-radius: 50%;
+    border: 1px solid var(--accent-soft); background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .radar-ring {
+    position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent);
+    opacity: 0; animation: pulseRing 2.4s cubic-bezier(0.2, 0.7, 0.4, 1) infinite;
+  }
+  .radar-ring:nth-child(2) { animation-delay: 0.8s; }
+  .radar-ring:nth-child(3) { animation-delay: 1.6s; }
+  .radar-sweep {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 250deg, rgba(59,130,246,0.45) 360deg);
+    animation: radarSpin 2.2s linear infinite;
+  }
+  .radar-dot {
+    position: relative; z-index: 2; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 12px var(--accent);
+  }
+  @keyframes pulseRing {
+    0% { transform: scale(0.15); opacity: 0.85; }
+    100% { transform: scale(1.05); opacity: 0; }
+  }
+  @keyframes radarSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .radar-msg { font-size: 14px; font-weight: 500; color: var(--text); max-width: 340px; line-height: 1.5; }
+  .radar-sub { font-size: 12px; color: var(--muted); }
+
   .empty-box {
     background: var(--surface); border: 1px dashed var(--border); border-radius: 14px;
-    padding: 32px 20px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6;
+    padding: 26px 20px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6;
   }
 
   .feed { display: flex; flex-direction: column; gap: 10px; }
   .item-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
   .item-body { flex: 1; min-width: 0; }
   .item-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-  .item-text { font-size: 14px; white-space: pre-wrap; word-break: break-word; user-select: text; line-height: 1.45; }
+  .item-text {
+    font-size: 14px; white-space: pre-wrap; word-break: break-word; user-select: text;
+    line-height: 1.45; max-height: 220px; overflow-y: auto;
+  }
   .item-file { font-size: 14px; font-weight: 600; word-break: break-all; }
+  .item-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.68); display: none;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
     align-items: center; justify-content: center; padding: 20px; z-index: 50;
   }
   .modal-bg.open { display: flex; }
   .modal {
-    width: 100%; max-width: 440px; background: #161b24; border: 1px solid var(--border);
+    width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border);
     border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
   }
   .modal h2 { font-size: 17px; }
-  .modal input, .modal textarea {
+  .modal-desc { font-size: 13px; color: var(--muted); line-height: 1.5; word-break: break-word; }
+  .modal-preview {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-size: 13px; max-height: 130px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .modal input[type="text"], .modal textarea {
     width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
     border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
   }
-  .modal input:focus, .modal textarea:focus { border-color: var(--accent); }
-  .modal textarea { min-height: 120px; resize: vertical; }
+  .modal input[type="text"]:focus, .modal textarea:focus { border-color: var(--accent); }
+  .modal textarea { min-height: 180px; max-height: 55vh; resize: vertical; }
+  .char-count { font-size: 11px; color: var(--muted); text-align: right; margin-top: -8px; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
   .toast {
     position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff;
-    border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px;
+    border: 1px solid #334155; padding: 10px 16px; border-radius: 10px;
     font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60;
   }
   .toast.show { opacity: 1; }
@@ -124,12 +220,21 @@
       <p id="netInfo">Scanning local Wi-Fi &amp; Ethernet...</p>
     </div>
     <div class="header-right">
+      <button id="themeBtn" class="pill" onclick="cycleTheme()" title="Switch Theme (System / Light / Dark)">
+        <span id="themeIcon"></span>
+        <span id="themeLabel">System</span>
+      </button>
+      <button id="refreshBtn" class="icon-btn" onclick="refreshPeers()" title="Refresh nearby devices">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
       <div class="pill" onclick="openNameModal()" title="Click to rename this PC">
         <span class="dot"></span>
         <span id="myNameLabel">...</span>
         <span class="edit-tag">Edit</span>
       </div>
-      <button class="btn btn-ghost" onclick="openDownloads()">Downloads</button>
+      <button class="icon-btn" onclick="showInFolder('')" title="Open SwiftDrop Downloads folder">
+        <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </button>
     </div>
   </header>
 
@@ -164,7 +269,8 @@
 <div id="textModal" class="modal-bg">
   <div class="modal">
     <h2 id="textModalTitle">Send Text</h2>
-    <textarea id="textInput" placeholder="Paste links, notes, or text here..."></textarea>
+    <textarea id="textInput" placeholder="Type or paste any amount of text or links..."></textarea>
+    <div id="charCount" class="char-count">0 characters</div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModals()">Cancel</button>
       <button class="btn" onclick="confirmSendText()">Send</button>
@@ -172,14 +278,62 @@
   </div>
 </div>
 
+<div id="reqModal" class="modal-bg">
+  <div class="modal">
+    <h2 id="reqTitle">Incoming Transfer</h2>
+    <div id="reqDesc" class="modal-desc"></div>
+    <div id="reqPreview" class="modal-preview" style="display:none"></div>
+    <label class="check-row">
+      <input type="checkbox" id="alwaysTrustCheck">
+      <span>Always accept files &amp; texts from this device</span>
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="respondRequest(false)">Deny</button>
+      <button class="btn" onclick="respondRequest(true)">Accept</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
+  const ICON_OPEN = `<svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
+  const ICON_FOLDER = `<svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+  const ICON_COPY = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+  const ICON_MORE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+  const ICON_SUN = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+  const ICON_MOON = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  const ICON_SYS = `<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+
   let currentState = null;
   let lastPeersSig = "";
   let lastRecvSig = "";
   let promptedNameOnce = false;
   let activePeer = null;
+  let activeReqId = null;
+  let openMenuPeerId = null;
+
+  // Theme handling
+  const themeOrder = ["system", "light", "dark"];
+  let themeMode = localStorage.getItem("swiftdrop_theme") || "system";
+  const sysMedia = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function applyTheme() {
+    const effective = themeMode === "system" ? (sysMedia.matches ? "dark" : "light") : themeMode;
+    document.documentElement.setAttribute("data-theme", effective);
+    document.getElementById("themeLabel").textContent =
+      themeMode === "system" ? "System" : (themeMode === "light" ? "Light" : "Dark");
+    document.getElementById("themeIcon").innerHTML =
+      themeMode === "system" ? ICON_SYS : (themeMode === "light" ? ICON_SUN : ICON_MOON);
+  }
+  function cycleTheme() {
+    const next = themeOrder[(themeOrder.indexOf(themeMode) + 1) % themeOrder.length];
+    themeMode = next;
+    localStorage.setItem("swiftdrop_theme", themeMode);
+    applyTheme();
+  }
+  sysMedia.addEventListener("change", applyTheme);
+  applyTheme();
 
   function esc(s) {
     return String(s || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -198,12 +352,22 @@
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove("show"), 2500);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
   function closeModals() {
     document.getElementById("nameModal").classList.remove("open");
     document.getElementById("textModal").classList.remove("open");
+  }
+
+  async function refreshPeers() {
+    const btn = document.getElementById("refreshBtn");
+    btn.classList.remove("spin");
+    void btn.offsetWidth;
+    btn.classList.add("spin");
+    await fetch("/api/refresh", {method: "POST"});
+    showToast("Searching for devices...");
+    setTimeout(poll, 350);
   }
 
   function openNameModal() {
@@ -229,20 +393,37 @@
     activePeer = peer;
     document.getElementById("textModalTitle").textContent = "Send Text to " + peer.name;
     document.getElementById("textInput").value = "";
+    document.getElementById("charCount").textContent = "0 characters";
     document.getElementById("textModal").classList.add("open");
     setTimeout(() => document.getElementById("textInput").focus(), 40);
   }
 
+  document.getElementById("textInput").addEventListener("input", (e) => {
+    const n = e.target.value.length;
+    document.getElementById("charCount").textContent = n.toLocaleString() + " characters";
+  });
+
   async function confirmSendText() {
     const text = document.getElementById("textInput").value;
-    if (!text.trim() || !activePeer) return;
-    const res = await fetch("/api/send-text", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ip: activePeer.ip, port: activePeer.port, text})
-    });
+    if (!text.length || !activePeer) return;
+    const peer = activePeer;
     closeModals();
-    showToast(res.ok ? "Text sent to " + activePeer.name : "Failed to send text");
+    try {
+      const res = await fetch("/api/send-text", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ip: peer.ip, port: peer.port, peerName: peer.name, text})
+      });
+      if (res.status === 403) {
+        showToast("Declined by " + peer.name);
+      } else if (res.ok) {
+        showToast("Text sent to " + peer.name);
+      } else {
+        showToast("Failed to send text");
+      }
+    } catch {
+      showToast("Could not reach " + peer.name);
+    }
   }
 
   function triggerFilePicker(peer) {
@@ -258,7 +439,41 @@
   });
 
   async function sendFilesToPeer(peer, files) {
-    for (const file of files) {
+    const totalSize = files.reduce((acc, f) => acc + f.size, 0);
+    let token = "";
+    try {
+      const reqRes = await fetch("/api/request-transfer", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          ip: peer.ip,
+          port: peer.port,
+          peerName: peer.name,
+          type: "file",
+          fileName: files[0].name,
+          fileCount: files.length,
+          totalSize: totalSize
+        })
+      });
+      if (!reqRes.ok) {
+        showToast("Could not reach " + peer.name);
+        return;
+      }
+      const decision = await reqRes.json();
+      if (!decision.accepted) {
+        showToast("Declined by " + peer.name);
+        return;
+      }
+      token = decision.token || "";
+    } catch {
+      showToast("Transfer request failed");
+      return;
+    }
+
+    // Send each file one-by-one as raw uncompressed bytes (never zipped)
+    let sentCount = 0;
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
       try {
         const res = await fetch("/api/send-file", {
           method: "POST",
@@ -266,17 +481,47 @@
             "X-Target-IP": peer.ip,
             "X-Target-Port": String(peer.port),
             "X-Target-Name": encodeURIComponent(peer.name),
-            "X-File-Name": encodeURIComponent(file.name)
+            "X-File-Name": encodeURIComponent(file.name),
+            "X-Transfer-Token": token,
+            "X-File-Index": String(i + 1),
+            "X-File-Total": String(files.length)
           },
           body: file
         });
         if (!res.ok) throw new Error();
+        sentCount++;
       } catch {
         showToast("Failed sending " + file.name);
         return;
       }
     }
-    showToast("Sent " + files.length + (files.length === 1 ? " file" : " files") + " to " + peer.name);
+    showToast("Sent " + sentCount + (sentCount === 1 ? " file" : " files") + " to " + peer.name);
+  }
+
+  async function toggleTrustPeer(peerId, currentlyTrusted) {
+    openMenuPeerId = null;
+    await fetch("/api/trust-peer", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({peerId, trusted: !currentlyTrusted})
+    });
+    showToast(!currentlyTrusted ? "Auto-accept enabled for this device" : "Auto-accept turned off");
+    lastPeersSig = "";
+    poll();
+  }
+
+  async function respondRequest(accept) {
+    if (!activeReqId) return;
+    const id = activeReqId;
+    const alwaysTrust = document.getElementById("alwaysTrustCheck").checked;
+    activeReqId = null;
+    document.getElementById("reqModal").classList.remove("open");
+    await fetch("/api/respond-request", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({id, accept, alwaysTrust})
+    });
+    poll();
   }
 
   async function copyText(id) {
@@ -292,21 +537,51 @@
       document.execCommand("copy");
       ta.remove();
     }
-    showToast("Copied to clipboard");
+    showToast("Full text copied (" + item.text.length.toLocaleString() + " chars)");
   }
 
-  function openDownloads() {
-    fetch("/api/open-downloads", {method: "POST"});
+  function openFile(path) {
+    fetch("/api/open-file", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({path})
+    });
   }
+
+  function showInFolder(path) {
+    fetch("/api/show-in-folder", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({path})
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".more-wrap")) {
+      openMenuPeerId = null;
+      document.querySelectorAll(".more-menu.open").forEach(el => el.classList.remove("open"));
+    }
+  });
 
   function renderPeers(peers) {
-    const sig = JSON.stringify(peers);
+    const sig = JSON.stringify(peers) + "|" + (openMenuPeerId || "");
     if (sig === lastPeersSig) return;
     lastPeersSig = sig;
 
     const container = document.getElementById("peersContainer");
     if (!peers.length) {
-      container.innerHTML = `<div class="empty-box">No nearby devices detected yet.<br>Open <strong>SwiftDrop</strong> on your phone or another PC on the same Wi-Fi / Ethernet router.</div>`;
+      container.innerHTML = `
+        <div class="radar-box">
+          <div class="radar">
+            <div class="radar-ring"></div>
+            <div class="radar-ring"></div>
+            <div class="radar-ring"></div>
+            <div class="radar-sweep"></div>
+            <div class="radar-dot"></div>
+          </div>
+          <div class="radar-msg">Open SwiftDrop in another device you want to connect with</div>
+          <div class="radar-sub">Actively scanning your Wi-Fi &amp; Ethernet network...</div>
+        </div>`;
       return;
     }
 
@@ -315,13 +590,26 @@
     peers.forEach(p => {
       const card = document.createElement("div");
       card.className = "peer-card";
+      const menuOpen = openMenuPeerId === p.id ? "open" : "";
       card.innerHTML = `
         <div class="peer-head">
           <div>
             <div class="peer-name">${esc(p.name)}</div>
-            <div class="peer-meta">${esc(p.ip)}</div>
+            <div class="peer-meta">
+              <span>${esc(p.ip)}</span>
+              ${p.trusted ? `<span class="trust-badge">Auto-accept</span>` : ""}
+            </div>
           </div>
-          <span class="badge">${esc(p.type)}</span>
+          <div class="peer-right more-wrap">
+            <span class="badge">${esc(p.type)}</span>
+            <button class="more-btn" data-act="more" title="Device options">${ICON_MORE}</button>
+            <div class="more-menu ${menuOpen}">
+              <button class="menu-item" data-act="trust">
+                <span>Always accept without asking</span>
+                <strong>${p.trusted ? "ON" : "OFF"}</strong>
+              </button>
+            </div>
+          </div>
         </div>
         <div class="peer-actions">
           <button class="btn" data-act="file">Send Files</button>
@@ -331,6 +619,16 @@
       `;
       card.querySelector('[data-act="file"]').onclick = () => triggerFilePicker(p);
       card.querySelector('[data-act="text"]').onclick = () => openTextModal(p);
+      card.querySelector('[data-act="more"]').onclick = (e) => {
+        e.stopPropagation();
+        openMenuPeerId = openMenuPeerId === p.id ? null : p.id;
+        lastPeersSig = "";
+        renderPeers(peers);
+      };
+      card.querySelector('[data-act="trust"]').onclick = (e) => {
+        e.stopPropagation();
+        toggleTrustPeer(p.id, !!p.trusted);
+      };
       card.ondragover = (e) => { e.preventDefault(); card.classList.add("dragover"); };
       card.ondragleave = () => card.classList.remove("dragover");
       card.ondrop = async (e) => {
@@ -354,29 +652,71 @@
 
     const container = document.getElementById("receivedContainer");
     if (!list.length) {
-      container.innerHTML = `<div class="empty-box">Received texts and files will appear here.<br>Files are saved automatically to <strong>Downloads\\SwiftDrop</strong>.</div>`;
+      container.innerHTML = `<div class="empty-box">Received texts and files will appear here.<br>Files save bit-for-bit to <strong>Downloads\\SwiftDrop</strong>.</div>`;
       return;
     }
-    container.innerHTML = list.map(item => {
+    container.innerHTML = "";
+    list.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "item-card";
       if (item.type === "text") {
-        return `
-          <div class="item-card">
-            <div class="item-body">
-              <div class="item-meta">From ${esc(item.sender)} &bull; ${esc(item.timestamp)}</div>
-              <div class="item-text">${esc(item.text)}</div>
-            </div>
-            <button class="btn btn-ghost" onclick="copyText('${esc(item.id)}')">Copy</button>
-          </div>`;
-      }
-      return `
-        <div class="item-card">
+        const preview = item.text.length > 4000 ? item.text.slice(0, 4000) + "\n\n... (preview truncated — click Copy for all " + item.text.length.toLocaleString() + " characters)" : item.text;
+        card.innerHTML = `
           <div class="item-body">
-            <div class="item-meta">File from ${esc(item.sender)} &bull; ${formatBytes(item.fileSize)} &bull; ${esc(item.timestamp)}</div>
+            <div class="item-meta">Text from ${esc(item.sender)} &bull; ${item.text.length.toLocaleString()} chars &bull; ${esc(item.timestamp)}</div>
+            <div class="item-text">${esc(preview)}</div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn" title="Copy full text">${ICON_COPY}</button>
+          </div>`;
+        card.querySelector("button").onclick = () => copyText(item.id);
+      } else {
+        card.innerHTML = `
+          <div class="item-body">
+            <div class="item-meta" title="Exact size: ${item.fileSize.toLocaleString()} bytes">File from ${esc(item.sender)} &bull; ${formatBytes(item.fileSize)} &bull; ${esc(item.timestamp)}</div>
             <div class="item-file">${esc(item.fileName)}</div>
           </div>
-          <button class="btn btn-ghost" onclick="openDownloads()">Folder</button>
-        </div>`;
-    }).join("");
+          <div class="item-actions">
+            <button class="icon-btn" data-act="open" title="Open file">${ICON_OPEN}</button>
+            <button class="icon-btn" data-act="folder" title="Show in folder">${ICON_FOLDER}</button>
+          </div>`;
+        card.querySelector('[data-act="open"]').onclick = () => openFile(item.filePath);
+        card.querySelector('[data-act="folder"]').onclick = () => showInFolder(item.filePath);
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function syncPendingModal(req) {
+    const modal = document.getElementById("reqModal");
+    if (!req) {
+      if (activeReqId) {
+        activeReqId = null;
+        modal.classList.remove("open");
+      }
+      return;
+    }
+    if (activeReqId === req.id) return;
+    activeReqId = req.id;
+    document.getElementById("alwaysTrustCheck").checked = false;
+
+    const previewEl = document.getElementById("reqPreview");
+    if (req.type === "text") {
+      document.getElementById("reqTitle").textContent = "Incoming Text";
+      document.getElementById("reqDesc").textContent =
+        req.senderName + " wants to send text (" + (req.textLength || 0).toLocaleString() + " characters).";
+      previewEl.style.display = "block";
+      previewEl.textContent = req.textPreview || "";
+    } else {
+      const count = req.fileCount || 1;
+      document.getElementById("reqTitle").textContent = count > 1 ? `Incoming ${count} Files` : "Incoming File";
+      const fileDesc = count > 1
+        ? `${req.fileName} and ${count - 1} more (${formatBytes(req.totalSize)})`
+        : `${req.fileName} (${formatBytes(req.totalSize)})`;
+      document.getElementById("reqDesc").textContent = req.senderName + " wants to send: " + fileDesc;
+      previewEl.style.display = "none";
+    }
+    modal.classList.add("open");
   }
 
   async function poll() {
@@ -397,17 +737,26 @@
       const tb = document.getElementById("transferBar");
       if (data.transfer && data.transfer.active) {
         tb.classList.add("show");
-        const dir = data.transfer.direction === "sending" ? "Sending to " : "Receiving from ";
-        document.getElementById("transferLabel").textContent = dir + data.transfer.peerName + ": " + data.transfer.fileName;
-        const pct = data.transfer.bytesTotal > 0
-          ? Math.min(100, Math.round((data.transfer.bytesDone * 100) / data.transfer.bytesTotal))
-          : 0;
-        document.getElementById("transferStats").textContent = pct + "% • " + data.transfer.speedMBps.toFixed(1) + " MB/s";
-        document.getElementById("transferFill").style.width = pct + "%";
+        const t = data.transfer;
+        if (t.status === "waiting") {
+          document.getElementById("transferLabel").textContent = "Waiting for " + t.peerName + " to accept...";
+          document.getElementById("transferStats").textContent = t.fileTotal > 1 ? `${t.fileTotal} files` : (t.fileName || "");
+          document.getElementById("transferFill").style.width = "100%";
+        } else {
+          const dir = t.status === "sending" ? "Sending to " : "Receiving from ";
+          const batch = t.fileTotal > 1 ? ` (${t.fileIndex}/${t.fileTotal})` : "";
+          document.getElementById("transferLabel").textContent = dir + t.peerName + batch + ": " + t.fileName;
+          const pct = t.bytesTotal > 0
+            ? Math.min(100, Math.round((t.bytesDone * 100) / t.bytesTotal))
+            : 0;
+          document.getElementById("transferStats").textContent = pct + "% • " + t.speedMBps.toFixed(1) + " MB/s";
+          document.getElementById("transferFill").style.width = pct + "%";
+        }
       } else {
         tb.classList.remove("show");
       }
 
+      syncPendingModal(data.pendingRequest || null);
       renderPeers(data.peers || []);
       renderReceived(data.received || []);
     } catch {}
@@ -415,7 +764,7 @@
 
   document.getElementById("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
   poll();
-  setInterval(poll, 1000);
+  setInterval(poll, 700);
 </script>
 </body>
 </html>
